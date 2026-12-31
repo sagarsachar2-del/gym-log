@@ -1,0 +1,1 @@
+{"name": "Gym log", "short_name": "Gym log", "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#1546c0", "theme_color": "#1546c0", "icons": [{"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}]}
