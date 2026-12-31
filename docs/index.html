@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-512.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gym log"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#1546c0">
 <style>@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(barlow-condensed-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(barlow-condensed-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:400;font-display:swap;src:url(barlow-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(barlow-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(barlow-latin-600-normal.woff2) format('woff2')}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#101216);--ink:light-dark(#14161a,#f2f3f5);--dim:light-dark(#5a606b,#a5abb6);--line:light-dark(#d9dce2,#30343d);--soft:light-dark(#f0f1f4,#1c1f26);--band:light-dark(#1546c0,#12337f);--mark:light-dark(#1546c0,#7fa4ff);--onmark:light-dark(#fff,#101216);--red:light-dark(#c9211a,#ff7b73)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101216);--ink:light-dark(#14161a,#f2f3f5);--dim:light-dark(#5a606b,#a5abb6);--line:light-dark(#d9dce2,#30343d);--soft:light-dark(#f0f1f4,#1c1f26);--band:light-dark(#1546c0,#12337f);--mark:light-dark(#1546c0,#7fa4ff);--onmark:light-dark(#fff,#101216);--red:light-dark(#c9211a,#ff7b73);--c0:light-dark(#257de0,#338ced);--c1:light-dark(#f47230,#e76624);--c2:light-dark(#00b894,#00a888);--c3:light-dark(#f2a600,#d28e05);--c4:light-dark(#ee7fac,#e24d8b);--c5:light-dark(#008a17,#0aac23)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -48,6 +48,10 @@ ul{list-style:none;margin:0;padding:0}
 #cal .now{box-shadow:inset 0 0 0 2px var(--dim)}#cal .sel{outline:3px solid var(--ink);outline-offset:1px}
 #cal :disabled{opacity:.4}
 #plot{position:relative;margin-top:14px}#plot svg{display:block;width:100%;height:260px;touch-action:pan-y}
+#cplot svg{display:block;width:100%;height:220px}#cplot text{font-size:13px;fill:var(--dim)}
+details{border:1px solid var(--line);border-radius:10px;margin:10px 0 14px}summary{padding:0 14px;min-height:50px;line-height:50px;font-weight:600;cursor:pointer}
+#pick label{display:flex;gap:12px;align-items:center;min-height:46px;padding:0 14px;border-top:1px solid var(--line);font-size:16px}#pick input{width:22px;height:22px;flex:none;accent-color:var(--mark)}#pick .dim{margin-left:auto;font-size:14px;font-weight:400;text-align:right}
+#leg li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}#leg i{height:4px;border-radius:2px}
 #plot text{font-size:13px;fill:var(--dim)}
 #tip{position:absolute;top:0;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:6px;font-size:14px;line-height:1.35;pointer-events:none;white-space:nowrap}
 table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font-weight:500;color:var(--dim)}td,th{padding:9px 4px;border-bottom:1px solid var(--line)}td+td,th+th{text-align:right}
@@ -92,6 +96,10 @@ body{background:var(--band);padding-top:env(safe-area-inset-top,0px)}main{backgr
  <div class="seg" id="metric" role="group" aria-label="Measure"></div><div class="seg" id="range" role="group" aria-label="Time range"></div>
  <div id="plot"><svg id="chart" tabindex="0" role="img"></svg><div id="tip" hidden></div></div>
  <p class="dim" style="font-size:14px" id="key"></p>
+ <form id="bwf" hidden><label for="bw" id="bwl">Your body weight</label><div class="row" style="margin-top:4px"><input id="bw" inputmode="decimal" autocomplete="off"><button class="fit">Save weight</button></div><p id="bwe" class="err" role="alert"></p><p class="dim" style="font-size:14px" id="bwn"></p></form>
+ <h2>Compare trend lines</h2><p class="dim">How much each lift has changed over the range picked above, as a percentage of where its trend line starts.</p>
+ <details id="cdet"><summary id="csum">Choose exercises</summary><div id="pick"></div></details>
+ <div id="cplot"><svg id="cchart" role="img"></svg></div><ul id="leg"></ul><p id="cempty" class="dim"></p>
  <h2>Every session</h2><table><thead><tr><th>Date</th><th>Best set</th><th id="mh"></th></tr></thead><tbody id="rows"></tbody></table></div>
  <p id="tempty" class="dim"></p></div></section>
 
@@ -147,7 +155,7 @@ const GR=['Chest','Back','Legs','Shoulders','Arms','Core','Other'],KI=['Barbell'
 const PRE=[['Bench press',0,0],['Squat',2,0],['Deadlift',1,0],['Overhead press',3,0],['Barbell row',1,0],['Pull-up',1,3],['Lat pulldown',1,2],['Leg press',2,2],['Romanian deadlift',2,0],['Dumbbell curl',4,1],['Triceps pushdown',4,2],['Lateral raise',3,1]];
 const TABS=[['log','Log'],['days','Days'],['trends','Trends'],['exs','Exercises']];
 const MET={top:'Heaviest set',orm:'Est. 1-rep max',vol:'Total volume'},RNG={90:'3 months',365:'1 year',0:'All time'};
-let S={tab:'log',ex:'',w:'',r:'',date:'',tex:'',met:'top',rng:'0',mon:today().slice(0,7),sel:today(),...(ls('gym-ui')||{}),date:'',sel:today(),mon:today().slice(0,7)};
+let S={tab:'log',ex:'',w:'',r:'',date:'',tex:'',met:'top',rng:'0',cmp:null,mon:today().slice(0,7),sel:today(),...(ls('gym-ui')||{}),date:'',sel:today(),mon:today().slice(0,7)};
 let db=null,base={exercises:{},days:{},settings:{}},got={},data=base,box=ls('gym-outbox')||[],busy=false,bad='',late=false,undo=null,tt;
 
 /* data: confirmed snapshots with unsent changes laid on top */
@@ -224,20 +232,52 @@ function rTrends(){
  if(l.length&&!l.some(x=>x[0]===S.tex))S.tex=l.some(x=>x[0]===S.ex)?S.ex:l[0][0];
  fill($('tex'),l.length?opts(l):'<option value="">No lifts logged yet</option>',l.length?S.tex:'');$('tex').disabled=!l.length;
  $('tbody').hidden=!l.length;$('tempty').textContent=l.length?'':'Log a set and its trend starts here. The line gets useful after three or four sessions.';if(!l.length)return;
- const all=hist(S.tex),bw=all.every(d=>d.s.every(s=>!s.w)),from=+S.rng?dn(today())-S.rng:-1e9;
- const orm=s=>s.r===1?s.w:s.w*(1+s.r/30),V={top:s=>Math.max(...s.map(x=>x.w)),orm:s=>Math.max(...s.map(orm)),vol:s=>s.reduce((a,x)=>a+x.w*x.r,0)};
- const best=s=>[...s].sort((a,b)=>b.w-a.w||b.r-a.r)[0];
- pts=all.filter(d=>dn(d.k)>=from).map(d=>({k:d.k,x:dn(d.k),y:bw?Math.max(...d.s.map(s=>s.r)):V[S.met](d.s),b:best(d.s)}));
- const u=bw?'reps':U(),lab=bw?'Most reps in a set':MET[S.met];
- $('metric').hidden=bw;seg('metric',MET,S.met);seg('range',RNG,S.rng);$('mh').textContent=`${lab} (${u})`;
- const a=pts[0],z=pts.at(-1);let m=0,c=0;const n=pts.length;
- if(n>2){const mx=pts.reduce((s,p)=>s+p.x,0)/n,my=pts.reduce((s,p)=>s+p.y,0)/n;m=pts.reduce((s,p)=>s+(p.x-mx)*(p.y-my),0)/pts.reduce((s,p)=>s+(p.x-mx)**2,0);c=my-m*mx}
- const dl=n>1?z.y-a.y:0;
+ const {pts:P,u,lab,mode,bare,kb}=series(S.tex,S.met);pts=P;
+ $('metric').hidden=bare&&!kb;seg('metric',bare?{top:'Most reps',orm:MET.orm}:MET,bare&&S.met==='vol'?'top':S.met);seg('range',RNG,S.rng);$('mh').textContent=`${lab} (${u})`;
+ const a=pts[0],z=pts.at(-1),n=pts.length,tr=fit(pts),dl=n>1?z.y-a.y:0,w=bwAt(today());
  $('find').textContent=!n?'No sessions in this range':n<2?`${lab}: ${n1(z.y)} ${u}`:Math.abs(dl)<.05?`Level at ${n1(z.y)} ${u} since ${fmt(a.k)}`:`${dl>0?'Up':'Down'} ${n1(Math.abs(dl))} ${u} since ${fmt(a.k)}`;
- $('rate').textContent=n>2&&z.x-a.x>=14?`Trend: ${m>=0?'+':'−'}${n1(Math.abs(m*7))} ${u} a week. Latest ${n1(z.y)} ${u}.`:n>2?`Latest ${n1(z.y)} ${u}.`:n?'The trend line appears after three sessions.':'Try a longer range.';
- $('key').textContent=n>2?'Solid line: each session. Dashed line: overall trend.'+(S.met==='orm'&&!bw?' One-rep max is estimated from weight and reps.':''):'';
- $('plot').hidden=!n;$('rows').innerHTML=[...pts].reverse().map(p=>`<tr><td>${esc(fmt(p.k))}</td><td>${esc(sd(p.b))}</td><td>${n1(p.y)}</td></tr>`).join('');
- draw(n>2?x=>m*x+c:null,u,lab)}
+ let t=!n?'Try a longer range.':tr&&z.x-a.x>=14?`Trend: ${tr.m>=0?'+':'−'}${n1(Math.abs(tr.m*7))} ${u} a week. Latest ${n1(z.y)} ${u}.`:n>2?`Latest ${n1(z.y)} ${u}.`:'The trend line appears after three sessions.';
+ if(n&&mode==='orm'&&w)t+=kb?` That is ${n1(Math.max(0,z.y-bwAt(z.k)))} ${u} added to your body weight.`:` That is ${(z.y/bwAt(z.k)).toFixed(2)} times your body weight.`;
+ $('rate').textContent=t;
+ $('key').textContent=(tr?'Solid line: each session. Dashed line: overall trend. ':'')+(mode==='orm'?'Estimated from your best set of 10 reps or fewer. Sets close to failure give the truest number.'+(z?.rough?' Your latest session only had longer sets, so treat it as rough.':'')+(kb?' It counts your full body weight, so it suits pull-ups and dips, not push-ups or sit-ups.':''):S.met==='orm'&&kb?'Add your body weight below to see a one-rep max for this exercise.':'');
+ $('bwf').hidden=S.met!=='orm'||(bare&&!kb);$('bwl').textContent=`Your body weight (${U()})`;if(document.activeElement!==$('bw')&&!bwd)$('bw').value=w||'';
+ $('bwn').textContent='Update it when it changes. Older sessions keep the weight you had then.';
+ $('plot').hidden=!n;$('rows').innerHTML=[...pts].reverse().map(p=>`<tr><td>${esc(fmt(p.k))}</td><td>${esc(nm(S.tex))}<br><b>${esc(sd(p.b))}</b></td><td>${n1(p.y)}</td></tr>`).join('');
+ draw(tr?.f,u,lab);compare(l)}
+let bwd=false;
+const bwAt=k=>{const l=data.settings.body?.log||{},d=Object.keys(l).filter(x=>l[x]).sort();return d.length?l[d.filter(x=>x<=k).at(-1)||d[0]]:0};
+/* Epley: load x (1 + reps / 30). Bodyweight lifts count the lifter as part of the load. */
+const epley=(w,r)=>r===1?w:w*(1+r/30);
+function series(e,met){
+ const all=hist(e),bare=all.every(d=>d.s.every(s=>!s.w)),kb=E(e)?.kind==='Bodyweight',from=+S.rng?dn(today())-S.rng:-1e9;
+ const mode=met==='orm'&&(kb?bwAt(today()):!bare)?'orm':bare?'reps':met==='orm'?'top':met,top=(l,f)=>l.reduce((a,b)=>f(b)>f(a)||f(b)===f(a)&&b.r>a.r?b:a);
+ const pts=all.filter(d=>dn(d.k)>=from).map(({k,s})=>{const o={k,x:dn(k)};
+  if(mode==='orm'){const c=kb?bwAt(k):0,ok=s.filter(x=>x.r<=10),f=x=>epley(c+x.w,x.r);o.b=top(ok.length?ok:s,f);o.y=f(o.b);o.rough=!ok.length}
+  else{o.b=top(s,x=>mode==='reps'?x.r:x.w);o.y=mode==='reps'?o.b.r:mode==='vol'?s.reduce((a,x)=>a+x.w*x.r,0):o.b.w}return o});
+ return{pts,mode,bare,kb,u:mode==='reps'?'reps':U(),lab:mode==='reps'?'Most reps in a set':mode==='orm'&&kb?'Est. 1-rep max with body weight':MET[mode]}}
+function fit(p){const n=p.length;if(n<3)return null;const mx=p.reduce((s,q)=>s+q.x,0)/n,my=p.reduce((s,q)=>s+q.y,0)/n,m=p.reduce((s,q)=>s+(q.x-mx)*(q.y-my),0)/p.reduce((s,q)=>s+(q.x-mx)**2,0);return{m,f:x=>my+m*(x-mx)}}
+/* S.cmp holds up to 6 lifts by colour slot, so a lift keeps its colour when others are added or removed */
+function compare(l){
+ const slots=(S.cmp||[S.tex]).map(i=>l.some(x=>x[0]===i)?i:null),info=new Map(l.map(([i])=>{const q=series(i,S.met),t=fit(q.pts);return[i,{...q,t,need:3-q.pts.length}]}));
+ const h=l.map(([i,e])=>{const q=info.get(i);return`<label><input type="checkbox" data-c="${esc(i)}" ${slots.includes(i)?'checked':''}>${esc(e.name)}<span class="dim">${q.need>0?`${q.need} more session${q.need>1?'s':''} needed`:''}</span></label>`}).join('');
+ if($('pick')._h!==h){const f=document.activeElement?.dataset?.c;$('pick').innerHTML=h;$('pick')._h=h;if(f)[...$('pick').querySelectorAll('input')].find(x=>x.dataset.c===f)?.focus()}
+ const on=slots.filter(Boolean).length;$('csum').textContent=on?`Choose exercises (${on} showing)`:'Choose exercises';
+ const L=slots.map((i,c)=>{if(!i)return null;const q=info.get(i);if(!q.t)return{i,c};const a=q.pts[0].x,z=q.pts.at(-1).x,s=q.t.f(a),b=s>0?s:q.pts[0].y;return b>0?{i,c,a,z,p:(q.t.f(z)-s)/b*100,w:q.t.m*7,u:q.u}:{i,c}}).filter(Boolean),D2=L.filter(x=>x.a!=null),sg=v=>v>=0?'+':'−';
+ $('leg').innerHTML=L.map(x=>`<li><i style="background:var(--c${x.c})"></i><span>${esc(nm(x.i))}</span><span>${x.a==null?`<span class="dim">Needs 3 sessions in this range</span>`:`<b>${sg(x.p)}${n1(Math.abs(x.p))}%</b>${x.z-x.a>=14?` <span class="dim">${sg(x.w)}${n1(Math.abs(x.w))} ${esc(x.u)} a week</span>`:''}`}</span></li>`).join('');
+ $('cempty').textContent=on?'':'Open the menu above and tick the exercises you want to see.';
+ $('cplot').hidden=!D2.length;if(!D2.length)return;
+ const el=$('cchart'),W=el.clientWidth,H=220;if(!W)return;
+ const a=Math.min(...D2.map(x=>x.a)),z=Math.max(...D2.map(x=>x.z)),v=D2.map(x=>x.p).concat(0);let lo=Math.min(...v),hi=Math.max(...v);if(hi-lo<4){hi+=2;lo-=lo<0?2:0}
+ const raw=(hi-lo)/4,g=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].find(k=>k*g>=raw)*g;lo=Math.floor(lo/st+1e-9)*st;hi=Math.ceil(hi/st-1e-9)*st;
+ const X=x=>50+(x-a)/(z-a)*(W-64),Y=y=>12+(hi-y)/(hi-lo)*(H-44),day=x=>{const d=new Date(x*864e5);return fmt(`${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}`)};
+ let o='';for(let y=lo;y<=hi+st/9;y+=st)o+=`<line x1="50" x2="${W-14}" y1="${Y(y)}" y2="${Y(y)}" stroke="${Math.abs(y)<st/9?'var(--dim)':'var(--line)'}"/><text x="42" y="${Y(y)+4}" text-anchor="end">${y<-st/9?'−':''}${n1(Math.abs(y))}%</text>`;
+ o+=`<text x="50" y="${H-8}">${esc(day(a))}</text><text x="${W-14}" y="${H-8}" text-anchor="end">${esc(day(z))}</text>`;
+ for(const x of D2)o+=`<line x1="${X(x.a)}" y1="${Y(0)}" x2="${X(x.z)}" y2="${Y(x.p)}" stroke="var(--c${x.c})" stroke-width="3" stroke-linecap="round"/><circle cx="${X(x.z)}" cy="${Y(x.p)}" r="5" fill="var(--c${x.c})" stroke="var(--bg)" stroke-width="2"/>`;
+ el.innerHTML=o;el.setAttribute('aria-label','Trend lines: '+D2.map(x=>`${nm(x.i)} ${sg(x.p)}${n1(Math.abs(x.p))}%`).join(', '))}
+$('pick').onchange=e=>{const i=e.target.dataset.c,c=[...(S.cmp||[S.tex])].map(x=>E(x)?x:null),at=c.indexOf(i);
+ if(at>=0)c[at]=null;else{const f=c.indexOf(null);if(f>=0)c[f]=i;else if(c.length<6)c.push(i);else{e.target.checked=false;toast('Six is the most you can compare. Untick one first.');return}}S.cmp=c;$('pick')._h='';render()};
+$('bw').oninput=()=>{bwd=true;$('bwe').textContent=''};
+$('bwf').onsubmit=e=>{e.preventDefault();const w=num($('bw').value);if(!(w>=40/(U()==='kg'?2:1)&&w<=1000)){$('bwe').textContent=`Enter your body weight in ${U()}.`;return}bwd=false;$('bw').blur();put('settings/body',{log:{[today()]:w}});toast('Body weight saved')};
 let sx,sy;
 function draw(tr,u,lab){
  const el=$('chart'),W=el.clientWidth,H=260;$('tip').hidden=true;if(!W||!pts.length)return;
@@ -253,7 +293,7 @@ function draw(tr,u,lab){
  (pts.length>40?pts.slice(-1):pts).forEach(p=>h+=`<circle cx="${sx(p.x)}" cy="${sy(p.y)}" r="4.5" fill="var(--mark)" stroke="var(--bg)" stroke-width="2"/>`);
  el.innerHTML=h;el.setAttribute('aria-label',`${lab} for ${nm(S.tex)}, ${pts.length} sessions. ${$('find').textContent}`);el._u=u}
 let ti=-1;
-function tip(i){const p=pts[i],t=$('tip'),c=$('cross');if(!p||!c)return;ti=i;t.hidden=false;t.innerHTML=`<b>${esc(n1(p.y)+' '+$('chart')._u)}</b><br>${esc(fmt(p.k))}, ${esc(sd(p.b))}`;const W=$('chart').clientWidth;t.style.left=Math.max(0,Math.min(W-t.offsetWidth,sx(p.x)-t.offsetWidth/2))+'px';t.style.top=(sy(p.y)>90?sy(p.y)-66:sy(p.y)+14)+'px';c.setAttribute('x1',sx(p.x));c.setAttribute('x2',sx(p.x));c.setAttribute('visibility','visible')}
+function tip(i){const p=pts[i],t=$('tip'),c=$('cross');if(!p||!c)return;ti=i;t.hidden=false;t.innerHTML=`<b>${esc(n1(p.y)+' '+$('chart')._u)}</b><br>${esc(nm(S.tex))}, ${esc(sd(p.b))}<br>${esc(fmt(p.k))}`;const W=$('chart').clientWidth;t.style.left=Math.max(0,Math.min(W-t.offsetWidth,sx(p.x)-t.offsetWidth/2))+'px';t.style.top=(sy(p.y)>100?sy(p.y)-86:sy(p.y)+14)+'px';c.setAttribute('x1',sx(p.x));c.setAttribute('x2',sx(p.x));c.setAttribute('visibility','visible')}
 const over=e=>{if(!pts.length||!sx)return;const x=e.clientX-$('chart').getBoundingClientRect().left;let b=0;pts.forEach((p,i)=>{if(Math.abs(sx(p.x)-x)<Math.abs(sx(pts[b].x)-x))b=i});tip(b)};
 $('chart').onpointermove=over;$('chart').onpointerdown=over;$('chart').onpointerleave=e=>{if(e.pointerType==='mouse'){$('tip').hidden=true;$('cross')?.setAttribute('visibility','hidden')}};
 $('chart').onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();tip(Math.max(0,Math.min(pts.length-1,ti<0?pts.length-1:ti+d)))}};
@@ -265,7 +305,7 @@ function rExs(){
  $('list').innerHTML=groups(a).map(([g,l])=>`<div class="grp"><h3>${g}</h3>${l.map(([i,e])=>`<button data-e="${esc(i)}" style="grid-template-columns:1fr auto"><span>${esc(e.name)} <span class="dim">${esc(e.kind||'')}</span></span><span class="dim">Edit</span></button>`).join('')}</div>`).join('')||'<p class="dim">Empty for now. Type a name above or tap a quick add.</p>';
  seg('unit',{lb:'Pounds (lb)',kg:'Kilograms (kg)'},U())}
 function render(){for(const[i]of TABS)$(i).hidden=i!==S.tab;$('tabs').innerHTML=TABS.map(([i,l])=>`<button data-t="${i}" ${i===S.tab?'aria-current="page"':''}>${l}</button>`).join('');({log:rLog,days:rDays,trends:rTrends,exs:rExs})[S.tab]();note();keep()}
-const keep=()=>ls('gym-ui',{tab:S.tab,ex:S.ex,w:S.w,r:S.r,tex:S.tex,met:S.met,rng:S.rng});
+const keep=()=>ls('gym-ui',{tab:S.tab,ex:S.ex,w:S.w,r:S.r,tex:S.tex,met:S.met,rng:S.rng,cmp:S.cmp});
 const go=t=>{S.tab=t;render();document.querySelector('main').scrollTop=0};
 function toast(m,fn){clearTimeout(tt);$('toast').firstChild.textContent=m;undo=fn;$('toast').lastChild.hidden=!fn;$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,5000)}
 $('toast').lastChild.onclick=()=>{$('toast').hidden=true;undo?.()};
@@ -302,13 +342,13 @@ for(const i of['grp','eg'])$(i).innerHTML=GR.map(g=>`<option>${g}</option>`).joi
 let lastDay=today();document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(lastDay!==today()){lastDay=today();S.sel=lastDay;S.mon=lastDay.slice(0,7)}render();flush()});addEventListener('online',flush);
 let lw=0;const ro=new ResizeObserver(()=>{const w=$('chart').clientWidth;if(w&&w!==lw){lw=w;if(S.tab==='trends')rTrends()}});ro.observe($('plot'));
 const start=async d=>{
- if(d?.S){S={...S,...d.S};$('name').value=d.name||''}
+ if(d?.S){S={...S,...d.S};$('name').value=d.name||'';if(d.bw!=null){$('bw').value=d.bw;bwd=true}}
  $('w').value=S.w;$('r').value=S.r;derive();render();
  const timer=setTimeout(()=>{late=true;note()},10000);
  db=await window.claude?.use?.('db')||null;if(!db){clearTimeout(timer);late=true;note();return}
  for(const c of['exercises','days','settings']){const q=c==='days'?db.collection(c).orderBy('date','desc').limit(1000):db.collection(c);
   q.onSnapshot(s=>{base[c]=Object.fromEntries(s.docs.map(x=>[x.id,x.data()]));if(!s.metadata.fromCache){got[c]=1;if(got.exercises&&got.days&&got.settings){clearTimeout(timer);late=false}}derive();if(auto&&E(S.ex))prefill();render()},()=>{clearTimeout(timer);late=true;note()})}
  flush()};
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,name:$('name').value}));hot?.ready?hot.ready(start):start(hot?.data);
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,name:$('name').value,bw:bwd?$('bw').value:null}));hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script></body></html>
